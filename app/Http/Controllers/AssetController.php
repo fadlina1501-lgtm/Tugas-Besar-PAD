@@ -22,8 +22,11 @@ class AssetController extends Controller
     public function create()
     {
         $categories = AssetCategory::orderBy('name')->get();
+        $locations = Location::orderBy('floor')->orderBy('room')->get();
+        $floors = $locations->pluck('floor')->unique()->sort()->values();
+        $selectedFloor = null;
 
-        return view('assets.create', compact('categories'));
+        return view('assets.create', compact('categories', 'locations', 'floors', 'selectedFloor'));
     }
 
     public function store(Request $request)
@@ -40,8 +43,11 @@ class AssetController extends Controller
     public function edit(Asset $asset)
     {
         $categories = AssetCategory::orderBy('name')->get();
+        $locations = Location::orderBy('floor')->orderBy('room')->get();
+        $floors = $locations->pluck('floor')->unique()->sort()->values();
+        $selectedFloor = $asset->location?->floor;
 
-        return view('assets.edit', compact('asset', 'categories'));
+        return view('assets.edit', compact('asset', 'categories', 'locations', 'floors', 'selectedFloor'));
     }
 
     public function update(Request $request, Asset $asset)
@@ -87,11 +93,8 @@ class AssetController extends Controller
                 'required',
                 'exists:asset_categories,id',
             ],
-            'floor_code' => [
-                'required',
-                Rule::in(['B1', 'B2', 'B3']),
-            ],
-            'room' => ['required', 'string', 'max:40'],
+            'floor' => ['required', 'integer', 'between:1,3'],
+            'location_id' => ['required', 'exists:locations,id'],
             'purchase_date' => ['nullable', 'date'],
             'purchase_price' => [
                 'required',
@@ -101,23 +104,19 @@ class AssetController extends Controller
             ],
         ]);
 
-        // Konversi kode lantai ke angka yang tersimpan di database:
-        // B1 = 1, B2 = 2, B3 = 3.
-        $floor = (int) substr($data['floor_code'], 1);
-        $room = trim($data['room']);
+        // Pastikan ruangan yang dipilih memang berada pada lantai terpilih.
+        $locationMatchesFloor = Location::whereKey($data['location_id'])
+            ->where('floor', $data['floor'])
+            ->exists();
 
-        // Cari lokasi yang sudah ada atau buat lokasi baru.
-        $location = Location::firstOrCreate([
-            'building' => 'Gedung B Cacuk',
-            'floor' => $floor,
-            'room' => $room,
-        ]);
+        if (! $locationMatchesFloor) {
+            throw \Illuminate\Validation\ValidationException::withMessages([
+                'location_id' => 'Ruangan yang dipilih tidak berada pada lantai tersebut. Silakan pilih ulang lantai dan ruangan.',
+            ]);
+        }
 
-        // Kolom tambahan pada form tidak disimpan langsung ke tabel aset.
-        unset($data['floor_code'], $data['room']);
-
-        // Aset tetap menggunakan relasi location_id seperti sebelumnya.
-        $data['location_id'] = $location->id;
+        // Lantai hanya dipakai untuk validasi form; aset tetap menyimpan location_id.
+        unset($data['floor']);
 
         return $data;
     }

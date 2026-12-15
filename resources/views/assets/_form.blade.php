@@ -1,19 +1,3 @@
-@php
-    $selectedFloor = old(
-        'floor_code',
-        isset($asset) && $asset->location
-            ? 'B' . $asset->location->floor
-            : ''
-    );
-
-    $selectedRoom = old(
-        'room',
-        isset($asset) && $asset->location
-            ? $asset->location->room
-            : ''
-    );
-@endphp
-
 <div class="form-grid">
     <div class="field">
         <label for="asset_code">Kode aset *</label>
@@ -21,7 +5,7 @@
             id="asset_code"
             name="asset_code"
             value="{{ old('asset_code', $asset->asset_code ?? '') }}"
-            placeholder="AC-B101-01"
+            placeholder="AC-KU2.01.01-01"
             required
         >
     </div>
@@ -32,7 +16,7 @@
             id="name"
             name="name"
             value="{{ old('name', $asset->name ?? '') }}"
-            placeholder="AC Ruang B101"
+            placeholder="AC Ruang KU2.01.01"
             required
         >
     </div>
@@ -52,35 +36,39 @@
         </select>
     </div>
 
-    <div class="field">
-        <label for="floor_code">Lantai / Kode Lantai *</label>
-        <select id="floor_code" name="floor_code" required>
-            <option value="">Pilih lantai</option>
-            <option value="B1" @selected($selectedFloor === 'B1')>
-                B1 — Lantai 1
-            </option>
-            <option value="B2" @selected($selectedFloor === 'B2')>
-                B2 — Lantai 2
-            </option>
-            <option value="B3" @selected($selectedFloor === 'B3')>
-                B3 — Lantai 3
-            </option>
-        </select>
-    </div>
+    <div class="asset-location-grid span-2">
+        <div class="field">
+            <label for="asset_floor">Lantai *</label>
+            <select id="asset_floor" name="floor" required>
+                <option value="">Pilih lantai</option>
+                @foreach ($floors as $floor)
+                    <option
+                        value="{{ $floor }}"
+                        @selected((string) old('floor', $selectedFloor ?? '') === (string) $floor)
+                    >
+                        Lantai {{ $floor }}
+                    </option>
+                @endforeach
+            </select>
+            <small>Pilih lantai tempat aset berada.</small>
+        </div>
 
-    <div class="field">
-        <label for="room">Kelas / Ruang *</label>
-        <input
-            id="room"
-            name="room"
-            value="{{ $selectedRoom }}"
-            maxlength="40"
-            placeholder="Contoh: B101 atau C201"
-            required
-        >
-        <small>
-            Ketik sendiri kode atau nomor kelas/ruangan.
-        </small>
+        <div class="field">
+            <label for="location_id">Ruangan *</label>
+            <select id="location_id" name="location_id" required disabled>
+                <option value="">Pilih lantai terlebih dahulu</option>
+                @foreach ($locations as $location)
+                    <option
+                        value="{{ $location->id }}"
+                        data-floor="{{ $location->floor }}"
+                        @selected((string) old('location_id', $asset->location_id ?? '') === (string) $location->id)
+                    >
+                        {{ $location->room }}
+                    </option>
+                @endforeach
+            </select>
+            <small id="asset-room-help">Daftar ruangan akan menyesuaikan lantai yang dipilih.</small>
+        </div>
     </div>
 
     <div class="field">
@@ -123,18 +111,77 @@
             value="{{ old('purchase_price', $asset->purchase_price ?? 0) }}"
             required
         >
-        <small>
-            Digunakan sebagai komponen perhitungan Life-Cycle Cost.
-        </small>
+        <small>Digunakan sebagai komponen perhitungan Life-Cycle Cost.</small>
     </div>
 </div>
 
 <div class="form-actions">
-    <a href="{{ route('assets.index') }}" class="btn btn-outline">
-        Batal
-    </a>
-
+    <a href="{{ route('assets.index') }}" class="btn btn-outline">Batal</a>
     <button class="btn btn-primary" type="submit">
         {{ isset($asset) ? 'Simpan perubahan' : 'Simpan aset' }} →
     </button>
 </div>
+
+
+@push('scripts')
+<script>
+(() => {
+    const floorSelect = document.getElementById('asset_floor');
+    const roomSelect = document.getElementById('location_id');
+    const roomHelp = document.getElementById('asset-room-help');
+
+    if (!floorSelect || !roomSelect || !roomHelp) return;
+
+    const roomOptions = Array.from(roomSelect.querySelectorAll('option[data-floor]'));
+    const initialFloor = @json((string) old('floor', $selectedFloor ?? ''));
+    const initialLocationId = @json((string) old('location_id', $asset->location_id ?? ''));
+
+    function updateRooms(preferredLocationId = '') {
+        const floor = floorSelect.value;
+        let visibleCount = 0;
+
+        roomOptions.forEach((option) => {
+            const visible = Boolean(floor && option.dataset.floor === floor);
+            option.hidden = !visible;
+            option.disabled = !visible;
+            if (visible) visibleCount++;
+        });
+
+        roomSelect.disabled = !floor || visibleCount === 0;
+
+        const preferredIsValid = preferredLocationId && roomOptions.some((option) =>
+            option.value === preferredLocationId && option.dataset.floor === floor
+        );
+
+        if (preferredIsValid) {
+            roomSelect.value = preferredLocationId;
+        } else if (!roomOptions.some((option) =>
+            option.value === roomSelect.value && option.dataset.floor === floor
+        )) {
+            roomSelect.value = '';
+        }
+
+        const placeholder = roomSelect.querySelector('option:not([data-floor])');
+        if (placeholder) {
+            placeholder.textContent = !floor
+                ? 'Pilih lantai terlebih dahulu'
+                : visibleCount
+                    ? 'Pilih ruangan'
+                    : 'Belum ada ruangan pada lantai ini';
+        }
+
+        roomHelp.textContent = !floor
+            ? 'Pilih lantai untuk menampilkan daftar ruangan.'
+            : `${visibleCount} ruangan tersedia pada lantai ${floor}.`;
+    }
+
+    floorSelect.addEventListener('change', () => {
+        roomSelect.value = '';
+        updateRooms();
+    });
+
+    if (initialFloor) floorSelect.value = initialFloor;
+    updateRooms(initialLocationId);
+})();
+</script>
+@endpush

@@ -3,34 +3,93 @@
 namespace App\Http\Controllers;
 
 use App\Models\Asset;
+use App\Models\AssetCategory;
 use App\Models\DamageReport;
 use App\Models\MaintenanceTicket;
+use App\Models\Location;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
 class DamageReportController extends Controller
 {
-    public function index()
+    public function index(Request $request)
     {
+        // Kedua tanggal boleh sama agar pengguna dapat memfilter satu hari tertentu.
+        $filters = $request->validate([
+            'start_date' => ['nullable', 'date_format:Y-m-d', 'required_with:end_date'],
+            'end_date' => ['nullable', 'date_format:Y-m-d', 'required_with:start_date', 'after_or_equal:start_date'],
+        ], [
+            'start_date.required_with' => 'Tanggal mulai wajib diisi jika tanggal akhir dipilih.',
+            'end_date.required_with' => 'Tanggal akhir wajib diisi jika tanggal mulai dipilih.',
+            'start_date.date_format' => 'Format tanggal mulai tidak valid.',
+            'end_date.date_format' => 'Format tanggal akhir tidak valid.',
+            'end_date.after_or_equal' => 'Tanggal akhir harus sama dengan atau setelah tanggal mulai.',
+        ]);
+
+        $user = $request->user();
+
         $reports = DamageReport::with(['asset.category', 'asset.location', 'reporter', 'verifier', 'ticket.workOrder'])
-            ->when(auth()->user()->role === 'pengguna', fn ($query) => $query->where('reporter_id', auth()->id()))
-            ->latest('reported_at')->paginate(12);
+            // Pengguna Fasilitas hanya dapat memfilter laporan miliknya sendiri.
+            ->when($user->role === 'pengguna', fn ($query) => $query->where('reporter_id', $user->id))
+            // whereDate menjaga seluruh jam dalam tanggal awal dan akhir tetap terhitung.
+            ->when($filters['start_date'] ?? null, fn ($query, $date) => $query->whereDate('reported_at', '>=', $date))
+            ->when($filters['end_date'] ?? null, fn ($query, $date) => $query->whereDate('reported_at', '<=', $date))
+            ->latest('reported_at')
+            ->paginate(12)
+            ->withQueryString();
+
         return view('reports.index', compact('reports'));
     }
 
-    public function create()
+    public function create(Request $request)
     {
+        $categories = AssetCategory::whereHas('assets')->orderBy('name')->get();
         $assets = Asset::with('location')->orderBy('asset_code')->get();
-        return view('reports.create', compact('assets'));
+        $locations = Location::orderBy('floor')->orderBy('room')->get();
+        $floors = $locations->pluck('floor')->unique()->values();
+        $selectedLocationId = $request->query('location_id');
+        $selectedFloor = $request->query('floor')
+            ?: ($selectedLocationId
+                ? $locations->firstWhere('id', (int) $selectedLocationId)?->floor
+                : null);
+        $selectedCategoryId = $request->query('category_id');
+
+        return view('reports.create', compact(
+            'categories',
+            'assets',
+            'locations',
+            'floors',
+            'selectedLocationId',
+            'selectedFloor',
+            'selectedCategoryId'
+        ));
     }
 
     public function store(Request $request)
     {
         $data = $request->validate([
+            'category_id' => ['required', 'exists:asset_categories,id'],
             'asset_id' => ['required', 'exists:assets,id'],
+            'floor' => ['required', 'integer', 'between:1,3'],
+            'location_id' => ['required', 'exists:locations,id'],
             'description' => ['required', 'string', 'min:10', 'max:3000'],
         ]);
+
+        // Pastikan aset, lantai, dan ruangan saling sesuai sebelum laporan dibuat.
+        $locationMatchesFloor = Location::whereKey($data['location_id'])
+            ->where('floor', $data['floor'])
+            ->exists();
+        abort_unless($locationMatchesFloor, 422, 'Ruangan yang dipilih tidak berada pada lantai tersebut.');
+
+        abort_unless(
+            Asset::whereKey($data['asset_id'])
+                ->where('category_id', $data['category_id'])
+                ->where('location_id', $data['location_id'])
+                ->exists(),
+            422,
+            'Jenis aset yang dipilih tidak sesuai dengan aset pada ruangan tersebut. Periksa kembali jenis aset, lantai, dan ruangan.'
+        );
 
         DB::transaction(function () use ($data) {
             $reportedAt = now();

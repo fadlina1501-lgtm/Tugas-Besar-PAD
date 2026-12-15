@@ -19,17 +19,30 @@ class DashboardController extends Controller
     {
         $filters = $request->validate([
             'category_id' => ['nullable', 'integer', 'exists:asset_categories,id'],
+            'floor' => ['nullable', 'integer', 'between:1,3', 'required_with:location_id'],
             'location_id' => ['nullable', 'integer', 'exists:locations,id'],
         ]);
 
         $categoryId = $filters['category_id'] ?? null;
+        $selectedFloor = $filters['floor'] ?? null;
         $locationId = $filters['location_id'] ?? null;
+
+        // Ruangan yang dikirim harus berada pada lantai yang sedang dipilih.
+        if ($locationId && $selectedFloor && !Location::whereKey($locationId)->where('floor', $selectedFloor)->exists()) {
+            return back()
+                ->withErrors(['location_id' => 'Ruangan yang dipilih tidak berada pada lantai tersebut.'])
+                ->withInput();
+        }
         $user = $request->user();
         $role = $user->role;
 
-        $applyAssetFilters = static function (Builder $query) use ($categoryId, $locationId): Builder {
+        $applyAssetFilters = static function (Builder $query) use ($categoryId, $selectedFloor, $locationId): Builder {
             return $query
                 ->when($categoryId, fn (Builder $builder) => $builder->where('category_id', $categoryId))
+                ->when($selectedFloor, fn (Builder $builder) => $builder->whereHas(
+                    'location',
+                    fn (Builder $locationQuery) => $locationQuery->where('floor', $selectedFloor)
+                ))
                 ->when($locationId, fn (Builder $builder) => $builder->where('location_id', $locationId));
         };
 
@@ -50,7 +63,7 @@ class DashboardController extends Controller
             $costQuery->whereHas('workOrder', fn (Builder $query) => $query->where('technician_id', $user->id));
         }
 
-        if ($categoryId || $locationId) {
+        if ($categoryId || $selectedFloor || $locationId) {
             $reportsQuery->whereHas('asset', fn (Builder $query) => $applyAssetFilters($query));
             $ticketsQuery->whereHas('damageReport.asset', fn (Builder $query) => $applyAssetFilters($query));
             $workOrdersQuery->whereHas('ticket.damageReport.asset', fn (Builder $query) => $applyAssetFilters($query));
@@ -104,6 +117,7 @@ class DashboardController extends Controller
         $latestWorkOrders = (clone $workOrdersQuery)->with(['ticket.damageReport.asset', 'technician', 'maintenanceType'])->latest()->limit(6)->get();
         $categories = AssetCategory::orderBy('name')->get();
         $locations = Location::orderBy('building')->orderBy('floor')->orderBy('room')->get();
+        $floors = Location::query()->select('floor')->distinct()->orderBy('floor')->pluck('floor');
 
         $eligibilityAssets = collect();
         if ($role === 'manajemen') {
@@ -128,7 +142,7 @@ class DashboardController extends Controller
         return view('dashboard', compact(
             'user', 'role', 'stats', 'conditions', 'chartLabels', 'chartCosts',
             'latestReports', 'latestWorkOrders', 'categories', 'locations',
-            'categoryId', 'locationId', 'eligibilityAssets'
+            'categoryId', 'selectedFloor', 'locationId', 'floors', 'eligibilityAssets'
         ));
     }
 }

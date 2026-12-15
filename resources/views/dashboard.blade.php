@@ -20,8 +20,8 @@
             <p>Pilih kategori atau lokasi untuk menyaring ringkasan, grafik, dan daftar pekerjaan.</p>
         </div>
     </div>
-    <form method="GET" action="{{ route('dashboard') }}">
-        <div class="form-grid" style="align-items:end;gap:12px">
+    <form method="GET" action="{{ route('dashboard') }}" id="dashboard-filter-form">
+        <div class="form-grid dashboard-filter-grid">
             <div class="field">
                 <label for="category_id">Kategori aset</label>
                 <select id="category_id" name="category_id">
@@ -30,15 +30,31 @@
                         <option value="{{ $category->id }}" @selected((string) $categoryId === (string) $category->id)>{{ $category->name }}</option>
                     @endforeach
                 </select>
+                <small>Pilih kategori untuk menyaring aset berdasarkan jenisnya.</small>
             </div>
             <div class="field">
-                <label for="location_id">Lokasi</label>
-                <select id="location_id" name="location_id">
-                    <option value="">Semua lokasi</option>
-                    @foreach($locations as $location)
-                        <option value="{{ $location->id }}" @selected((string) $locationId === (string) $location->id)>{{ $location->label }}</option>
+                <label for="dashboard_floor">Lantai</label>
+                <select id="dashboard_floor" name="floor">
+                    <option value="">Semua lantai</option>
+                    @foreach($floors as $floorOption)
+                        <option value="{{ $floorOption }}" @selected((string) $selectedFloor === (string) $floorOption)>Lantai {{ $floorOption }}</option>
                     @endforeach
                 </select>
+                <small>Pilih lantai untuk menampilkan ruangan pada lantai tersebut.</small>
+            </div>
+            <div class="field">
+                <label for="location_id">Ruangan</label>
+                <select id="location_id" name="location_id" {{ $selectedFloor ? '' : 'disabled' }}>
+                    <option value="">{{ $selectedFloor ? 'Semua ruangan di lantai '.$selectedFloor : 'Pilih lantai terlebih dahulu' }}</option>
+                    @foreach($locations as $location)
+                        <option
+                            value="{{ $location->id }}"
+                            data-floor="{{ $location->floor }}"
+                            @selected((string) $locationId === (string) $location->id)
+                        >{{ $location->room }}</option>
+                    @endforeach
+                </select>
+                <small id="dashboard-room-help">{{ $selectedFloor ? 'Pilih ruangan tertentu atau biarkan semua ruangan pada lantai ini.' : 'Daftar ruangan akan muncul setelah lantai dipilih.' }}</small>
             </div>
         </div>
         <div class="form-actions" style="margin-top:13px;padding-top:13px">
@@ -213,6 +229,55 @@
 
 @push('scripts')
 <script>
+(() => {
+    const floorSelect = document.getElementById('dashboard_floor');
+    const roomSelect = document.getElementById('location_id');
+    const roomHelp = document.getElementById('dashboard-room-help');
+    if (!floorSelect || !roomSelect) return;
+
+    const roomOptions = Array.from(roomSelect.querySelectorAll('option[data-floor]'));
+    const selectedRoomId = @json((string) ($locationId ?? ''));
+
+    function updateRooms(preferredRoomId = '') {
+        const floor = floorSelect.value;
+        let visibleCount = 0;
+
+        roomOptions.forEach((option) => {
+            const visible = floor !== '' && option.dataset.floor === floor;
+            option.hidden = !visible;
+            option.disabled = !visible;
+            if (visible) visibleCount++;
+        });
+
+        roomSelect.disabled = floor === '' || visibleCount === 0;
+        const selectedRoomStillValid = roomSelect.value !== '' && roomOptions.some(
+            (option) => option.value === roomSelect.value && option.dataset.floor === floor
+        );
+
+        if (preferredRoomId && roomOptions.some(
+            (option) => option.value === preferredRoomId && option.dataset.floor === floor
+        )) {
+            roomSelect.value = preferredRoomId;
+        } else if (!selectedRoomStillValid) {
+            roomSelect.value = '';
+        }
+
+        const placeholder = roomSelect.querySelector('option:not([data-floor])');
+        if (placeholder) {
+            placeholder.textContent = floor ? `Semua ruangan di lantai ${floor}` : 'Pilih lantai terlebih dahulu';
+        }
+
+        if (roomHelp) {
+            roomHelp.textContent = floor
+                ? `${visibleCount} ruangan tersedia. Pilih satu ruangan atau biarkan semua ruangan pada lantai ini.`
+                : 'Daftar ruangan akan muncul setelah lantai dipilih.';
+        }
+    }
+
+    floorSelect.addEventListener('change', () => updateRooms());
+    updateRooms(selectedRoomId);
+})();
+
 @if(in_array($role, ['sarpras', 'manajemen']))
 const costLabels = @json($chartLabels);
 const costValues = @json($chartCosts);

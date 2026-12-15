@@ -13,19 +13,46 @@ use Illuminate\Support\Str;
 
 class MaintenanceTicketController extends Controller
 {
-    public function index()
+    public function index(Request $request)
     {
-        $tickets = MaintenanceTicket::with([
-            'damageReport.asset',
+        $filters = $request->validate([
+            'approval_status' => ['nullable', 'in:pending,approved'],
+        ]);
+        $approvalStatus = $filters['approval_status'] ?? 'all';
+
+        $ticketsQuery = MaintenanceTicket::with([
+            'damageReport.asset.location',
             'damageReport.reporter',
             'workOrder.technician',
             'workOrder.maintenanceType',
-        ])->latest()->paginate(12);
+        ]);
+
+        if ($approvalStatus === 'pending') {
+            $ticketsQuery->whereHas('damageReport', fn ($query) =>
+                $query->whereIn('status', ['Submitted', 'Revised', 'Need Revision'])
+            );
+        } elseif ($approvalStatus === 'approved') {
+            $ticketsQuery->whereHas('damageReport', fn ($query) =>
+                $query->where('status', 'Verified')
+            );
+        }
+
+        $tickets = $ticketsQuery->latest()->paginate(12)->withQueryString();
+
+        $approvalCounts = [
+            'all' => MaintenanceTicket::count(),
+            'pending' => MaintenanceTicket::whereHas('damageReport', fn ($query) =>
+                $query->whereIn('status', ['Submitted', 'Revised', 'Need Revision'])
+            )->count(),
+            'approved' => MaintenanceTicket::whereHas('damageReport', fn ($query) =>
+                $query->where('status', 'Verified')
+            )->count(),
+        ];
 
         $technicians = User::where('role', 'teknisi')->orderBy('name')->get();
         $types = MaintenanceType::orderBy('name')->get();
 
-        return view('tickets.index', compact('tickets', 'technicians', 'types'));
+        return view('tickets.index', compact('tickets', 'technicians', 'types', 'approvalStatus', 'approvalCounts'));
     }
 
     /** Fallback for reports created before automatic ticket creation was implemented. */

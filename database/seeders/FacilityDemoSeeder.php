@@ -25,9 +25,11 @@ class FacilityDemoSeeder extends Seeder
         $ac = AssetCategory::firstOrCreate(['name' => 'Air Conditioner']);
         $lcd = AssetCategory::firstOrCreate(['name' => 'LCD Projector']);
         $lighting = AssetCategory::firstOrCreate(['name' => 'Lighting']);
-        $b101 = Location::firstOrCreate(['building' => 'Gedung B Cacuk', 'floor' => 1, 'room' => 'B101']);
-        $b102 = Location::firstOrCreate(['building' => 'Gedung B Cacuk', 'floor' => 1, 'room' => 'B102']);
-        $c201 = Location::firstOrCreate(['building' => 'Gedung B Cacuk', 'floor' => 2, 'room' => 'C201']);
+        // 39 lokasi standar (13 ruangan per lantai) juga dibuat oleh migration.
+        // Aset demo ditempatkan pada beberapa ruangan standar agar alur filter dapat diuji.
+        $b101 = Location::firstOrCreate(['building' => 'Gedung B Cacuk', 'floor' => 1, 'room' => 'KU2.01.01']);
+        $b102 = Location::firstOrCreate(['building' => 'Gedung B Cacuk', 'floor' => 1, 'room' => 'KU2.01.02']);
+        $c201 = Location::firstOrCreate(['building' => 'Gedung B Cacuk', 'floor' => 2, 'room' => 'KU2.02.01']);
         $assets = [];
         $assets[] = Asset::updateOrCreate(['asset_code' => 'AC-B101-01'], ['name' => 'AC Ruang B101', 'condition' => 'Baik', 'category_id' => $ac->id, 'location_id' => $b101->id, 'purchase_date' => now()->subYears(2)->toDateString(), 'purchase_price' => 6500000]);
         $assets[] = Asset::updateOrCreate(['asset_code' => 'AC-B102-01'], ['name' => 'AC Ruang B102', 'condition' => 'Perlu Perbaikan', 'category_id' => $ac->id, 'location_id' => $b102->id, 'purchase_date' => now()->subYears(4)->toDateString(), 'purchase_price' => 7000000]);

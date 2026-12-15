@@ -7,14 +7,43 @@
 <div class="page-intro">
     <div>
         <h2>Daftar tiket pemeliharaan</h2>
-        <p class="muted">Tiket dibuat otomatis saat laporan dikirim. Setelah diverifikasi Sarpras, tiket masuk antrean penugasan teknisi.</p>
+        <p class="muted">Tiket dibuat otomatis saat laporan dikirim. Gunakan filter untuk memisahkan laporan yang belum dan sudah disetujui Sarpras.</p>
     </div>
     <span class="panel-tag">SLA DEFAULT · 24 JAM</span>
 </div>
 
+<div class="panel ticket-filter-panel">
+    <div class="ticket-filter-heading">
+        <div>
+            <h3>Filter persetujuan laporan</h3>
+            <p class="muted">Status persetujuan mengikuti hasil verifikasi pada laporan kerusakan.</p>
+        </div>
+        <div class="ticket-filter-actions">
+            <a href="{{ route('tickets.index') }}" class="btn {{ $approvalStatus === 'all' ? 'btn-primary' : 'btn-outline' }}">
+                Semua <span class="filter-count">{{ $approvalCounts['all'] }}</span>
+            </a>
+            <a href="{{ route('tickets.index', ['approval_status' => 'pending']) }}" class="btn {{ $approvalStatus === 'pending' ? 'btn-primary' : 'btn-outline' }}">
+                Belum di-ACC <span class="filter-count">{{ $approvalCounts['pending'] }}</span>
+            </a>
+            <a href="{{ route('tickets.index', ['approval_status' => 'approved']) }}" class="btn {{ $approvalStatus === 'approved' ? 'btn-primary' : 'btn-outline' }}">
+                Sudah di-ACC <span class="filter-count">{{ $approvalCounts['approved'] }}</span>
+            </a>
+        </div>
+    </div>
+</div>
+
 <div class="panel">
     <div class="panel-heading">
-        <div><h3>Ticket queue</h3><p>{{ $tickets->total() }} tiket dalam sistem</p></div>
+        <div>
+            <h3>Ticket queue</h3>
+            <p>{{ $tickets->total() }} tiket ditampilkan</p>
+        </div>
+        <span class="panel-tag">
+            @if($approvalStatus === 'pending') BELUM DI-ACC
+            @elseif($approvalStatus === 'approved') SUDAH DI-ACC
+            @else SEMUA TIKET
+            @endif
+        </span>
     </div>
     <div class="table-wrap">
         <table>
@@ -33,10 +62,14 @@
                         <td>
                             <strong>{{ $ticket->damageReport->asset->name }}</strong>
                             <small>{{ $ticket->damageReport->report_number }} · {{ $ticket->damageReport->asset->asset_code }}</small>
+                            <small>{{ $ticket->damageReport->asset->location->label }}</small>
                             <small>Pelapor: {{ $ticket->damageReport->reporter->name }}</small>
                         </td>
                         <td>
-                            <span class="badge {{ $ticket->is_sla_breached ? 'badge-red' : ($ticket->status === 'Completed' ? 'badge-green' : 'badge-blue') }}">{{ $ticket->status }}</span>
+                            <span class="badge {{ $ticket->damageReport->status === 'Verified' ? 'badge-green' : 'badge-amber' }}">
+                                {{ $ticket->damageReport->status === 'Verified' ? 'Sudah di-ACC' : 'Belum di-ACC' }}
+                            </span>
+                            <small>Status tiket: {{ $ticket->status }}</small>
                             @if($ticket->is_sla_breached)<small><span class="badge badge-red">SLA BREACH</span></small>@endif
                         </td>
                         <td>
@@ -89,7 +122,7 @@
                         </td>
                     </tr>
                 @empty
-                    <tr><td colspan="4" class="empty-cell">Belum ada tiket maintenance. Tiket akan dibuat otomatis saat pengguna mengirimkan laporan kerusakan.</td></tr>
+                    <tr><td colspan="4" class="empty-cell">Tidak ada tiket pada kategori persetujuan ini.</td></tr>
                 @endforelse
             </tbody>
         </table>

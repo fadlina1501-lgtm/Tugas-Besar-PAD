@@ -72,3 +72,107 @@
         min-width: 100%;
     }
 }
+
+/* Filter rentang tanggal pada halaman Laporan Kerusakan. */
+.report-filter-panel {
+    padding: 16px 18px;
+    margin-bottom: 18px;
+}
+.report-filter-form {
+    display: flex;
+    align-items: flex-end;
+    gap: 16px;
+    flex-wrap: wrap;
+}
+.report-filter-copy {
+    flex: 1 1 190px;
+    min-width: 180px;
+}
+.report-filter-copy h3 {
+    font-size: 13px;
+    margin-bottom: 4px;
+}
+.report-filter-copy p {
+    font-size: 10px;
+    line-height: 1.5;
+    margin: 0;
+}
+.report-filter-fields {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(150px, 1fr));
+    gap: 10px;
+    flex: 2 1 340px;
+}
+.report-filter-fields .field label {
+    font-size: 10px;
+}
+.report-filter-fields .field input {
+    min-height: 37px;
+    padding: 8px 10px;
+    font-size: 11px;
+}
+.report-filter-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex: 0 0 auto;
+}
+@media(max-width: 540px) {
+    .report-filter-panel {
+        padding: 15px 13px;
+    }
+    .report-filter-copy,
+    .report-filter-fields,
+    .report-filter-actions {
+        width: 100%;
+        min-width: 100%;
+    }
+    .report-filter-fields {
+        grid-template-columns: 1fr;
+    }
+    .report-filter-actions .btn {
+        flex: 1;
+    }
+}
+
+/* Ticket approval filters */
+.ticket-filter-panel{padding:17px 20px;margin-bottom:16px}
+.ticket-filter-heading{display:flex;align-items:center;justify-content:space-between;gap:18px;flex-wrap:wrap}
+.ticket-filter-heading h3{font-size:13px;margin:0 0 5px}
+.ticket-filter-heading p{font-size:10px;margin:0}
+.ticket-filter-actions{display:flex;gap:8px;flex-wrap:wrap}
+.ticket-filter-actions .btn{display:inline-flex;align-items:center;gap:8px}
+.filter-count{display:inline-grid;place-items:center;min-width:19px;height:19px;padding:0 5px;border-radius:20px;background:rgba(255,255,255,.2);font-size:10px;font-weight:800}
+@media(max-width:640px){.ticket-filter-panel{padding:15px 13px}.ticket-filter-heading,.ticket-filter-actions{width:100%}.ticket-filter-actions .btn{flex:1;justify-content:center;padding:8px 9px;font-size:10px}}
+
+/* Dashboard: kategori, lantai, dan ruangan ditampilkan sebagai filter bertingkat. */
+.dashboard-filter-grid{grid-template-columns:repeat(3,minmax(0,1fr));align-items:start;gap:12px 16px}
+@media(max-width:900px){.dashboard-filter-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:540px){.dashboard-filter-grid{grid-template-columns:1fr}}
+
+/* Life-Cycle Cost: kategori, lantai, dan ruangan sejajar; pencarian memakai satu baris penuh. */
+.lcc-filter-grid .lcc-search-field{grid-column:1 / -1}
+@media(max-width:540px){.lcc-filter-grid .lcc-search-field{grid-column:auto}}
+
+/* Form laporan: tiga filter berukuran seragam dan sejajar. */
+.report-location-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:17px;align-items:start}
+@media(max-width:900px){.report-location-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:540px){.report-location-grid{grid-template-columns:1fr}}
+
+
+/* Form tambah/edit aset: pilihan lantai dan ruangan sejajar. */
+.asset-location-grid {
+    grid-column: span 2;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 17px;
+    align-items: start;
+    min-width: 0;
+}
+
+@media (max-width: 540px) {
+    .asset-location-grid {
+        grid-column: auto;
+        grid-template-columns: 1fr;
+    }
+}

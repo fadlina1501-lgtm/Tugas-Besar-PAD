@@ -18,6 +18,12 @@ class LifeCycleCostController extends Controller
                 'integer',
                 'exists:asset_categories,id',
             ],
+            'floor' => [
+                'nullable',
+                'integer',
+                'between:1,3',
+                'required_with:location_id',
+            ],
             'location_id' => [
                 'nullable',
                 'integer',
@@ -27,8 +33,18 @@ class LifeCycleCostController extends Controller
         ]);
 
         $categoryId = $filters['category_id'] ?? null;
+        $selectedFloor = $filters['floor'] ?? null;
         $locationId = $filters['location_id'] ?? null;
         $search = trim($filters['q'] ?? '');
+
+        // Pastikan ruangan yang dipilih benar-benar berada di lantai terpilih.
+        if ($locationId && $selectedFloor && ! Location::whereKey($locationId)
+            ->where('floor', $selectedFloor)
+            ->exists()) {
+            return back()
+                ->withErrors(['location_id' => 'Ruangan yang dipilih tidak berada pada lantai tersebut.'])
+                ->withInput();
+        }
 
         // Query utama mengikuti filter yang dipilih.
         $assetQuery = Asset::query()
@@ -37,6 +53,13 @@ class LifeCycleCostController extends Controller
                 fn ($query) => $query->where(
                     'category_id',
                     $categoryId
+                )
+            )
+            ->when(
+                $selectedFloor,
+                fn ($query) => $query->whereHas(
+                    'location',
+                    fn ($locationQuery) => $locationQuery->where('floor', $selectedFloor)
                 )
             )
             ->when(
@@ -103,11 +126,19 @@ class LifeCycleCostController extends Controller
             ->orderBy('room')
             ->get();
 
+        $floors = Location::query()
+            ->select('floor')
+            ->distinct()
+            ->orderBy('floor')
+            ->pluck('floor');
+
         return view('life-cycle-cost.index', compact(
             'assets',
             'categories',
             'locations',
+            'floors',
             'categoryId',
+            'selectedFloor',
             'locationId',
             'search',
             'totalAssets',
