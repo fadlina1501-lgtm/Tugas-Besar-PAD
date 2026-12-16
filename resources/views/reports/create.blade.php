@@ -6,115 +6,97 @@
 <div class="page-intro">
     <div>
         <h2>Laporkan masalah fasilitas</h2>
-        <p class="muted">{{ $qrAsset ? 'Periksa aset yang terdeteksi, lalu jelaskan kerusakannya.' : 'Pilih jenis aset, lalu tentukan lantai dan ruangan tempat aset tersebut berada.' }}</p>
+        <p class="muted">Pilih jenis aset, lalu tentukan lantai dan ruangan tempat aset tersebut berada.</p>
     </div>
 </div>
 
 <div class="panel form-panel">
     <form method="POST" action="{{ route('reports.store') }}" id="damage-report-form">
         @csrf
-
-        @if($qrAsset)
-            <div class="qr-asset-report-summary">
-                <div class="qr-asset-report-icon">QR</div>
-                <div class="qr-asset-report-content">
-                    <span class="qr-asset-report-eyebrow">ASET TERDETEKSI DARI QR CODE</span>
-                    <h3>{{ $qrAsset->asset_code }} · {{ $qrAsset->name }}</h3>
-                    <p>{{ $qrAsset->category->name === 'Air Conditioner' ? 'AC' : $qrAsset->category->name }} <span>·</span> Lantai {{ $qrAsset->location->floor }} <span>·</span> {{ $qrAsset->location->room }}</p>
-                    <small>QR ini terhubung langsung ke aset tersebut. Pastikan informasi aset sudah sesuai sebelum mengirim laporan.</small>
-                </div>
-            </div>
-            <input type="hidden" name="category_id" value="{{ $qrAsset->category_id }}">
-            <input type="hidden" name="floor" value="{{ $qrAsset->location->floor }}">
-            <input type="hidden" name="location_id" value="{{ $qrAsset->location_id }}">
-            <input type="hidden" name="asset_id" id="asset_id" value="{{ $qrAsset->id }}">
-            <input type="hidden" name="qr_asset_id" value="{{ $qrAsset->id }}">
-        @else
-            <div class="report-location-grid">
-                <div class="field">
-                    <label for="category_id">1. Jenis aset *</label>
-                    <select name="category_id" id="category_id" required>
-                        <option value="">Pilih jenis aset</option>
-                        @foreach($categories as $category)
-                            <option value="{{ $category->id }}" @selected((string) old('category_id', $selectedCategoryId ?? '') === (string) $category->id)>
-                                {{ $category->name === 'Air Conditioner' ? 'AC' : $category->name }}
-                            </option>
-                        @endforeach
-                    </select>
-                    <small>Pilih kategori seperti AC, LCD Projector, atau Lighting.</small>
-                </div>
-
-                <div class="field">
-                    <label for="floor_filter">2. Lantai *</label>
-                    <select name="floor" id="floor_filter" required disabled>
-                        <option value="">Pilih jenis aset terlebih dahulu</option>
-                        @foreach($floors as $floor)
-                            <option value="{{ $floor }}" @selected((string) old('floor', $selectedFloor ?? '') === (string) $floor)>Lantai {{ $floor }}</option>
-                        @endforeach
-                    </select>
-                    <small>Pilih lantai tempat aset berada.</small>
-                </div>
-
-                <div class="field">
-                    <label for="location_id">3. Ruangan *</label>
-                    <select name="location_id" id="location_id" required disabled>
-                        <option value="">Pilih lantai terlebih dahulu</option>
-                        @foreach($locations as $location)
-                            <option
-                                value="{{ $location->id }}"
-                                data-floor="{{ $location->floor }}"
-                                @selected((string) old('location_id', $selectedLocationId ?? '') === (string) $location->id)
-                            >{{ $location->room }}</option>
-                        @endforeach
-                    </select>
-                    <small id="room-help">Ruangan akan disesuaikan dengan jenis aset dan lantai.</small>
-                </div>
-            </div>
-
-            <input type="hidden" name="asset_id" id="asset_id" value="{{ old('asset_id', '') }}">
-
-            <div class="field span-2" id="asset-unit-field" hidden style="margin-top:17px">
-                <label for="asset-unit-select">Pilih unit aset *</label>
-                <select id="asset-unit-select">
-                    <option value="">Pilih unit aset</option>
+        <div class="report-location-grid">
+            <div class="field">
+                <label for="category_id">1. Jenis aset *</label>
+                <select name="category_id" id="category_id" required>
+                    <option value="">Pilih jenis aset</option>
+                    @foreach($categories as $category)
+                        <option value="{{ $category->id }}" @selected((string) old('category_id', $selectedCategoryId ?? '') === (string) $category->id)>
+                            {{ $category->name === 'Air Conditioner' ? 'AC' : $category->name }}
+                        </option>
+                    @endforeach
                 </select>
-                <small>Terdapat lebih dari satu aset dengan jenis yang sama di ruangan ini. Pilih unit yang bermasalah.</small>
+                <small>Pilih kategori seperti AC, LCD Projector, atau Lighting.</small>
             </div>
 
-            <div class="field span-2" style="margin-top:17px">
-                <small id="asset-match" role="status" aria-live="polite">Pilih jenis aset, lantai, dan ruangan untuk menentukan aset yang akan dilaporkan.</small>
+            <div class="field">
+                <label for="floor_filter">2. Lantai *</label>
+                <select name="floor" id="floor_filter" required disabled>
+                    <option value="">Pilih jenis aset terlebih dahulu</option>
+                    @foreach($floors as $floor)
+                        <option value="{{ $floor }}" @selected((string) old('floor', $selectedFloor ?? '') === (string) $floor)>Lantai {{ $floor }}</option>
+                    @endforeach
+                </select>
+                <small>Pilih lantai tempat aset berada.</small>
             </div>
 
-            <select id="asset-records-data" hidden aria-hidden="true" tabindex="-1">
-                @foreach($assets as $asset)
-                    <option
-                        value="{{ $asset->id }}"
-                        data-category="{{ $asset->category_id }}"
-                        data-location="{{ $asset->location_id }}"
-                        data-floor="{{ $asset->location->floor }}"
-                        data-room="{{ $asset->location->room }}"
-                        data-code="{{ $asset->asset_code }}"
-                        data-name="{{ $asset->name }}"
-                    ></option>
-                @endforeach
+            <div class="field">
+                <label for="location_id">3. Ruangan *</label>
+                <select name="location_id" id="location_id" required disabled>
+                    <option value="">Pilih lantai terlebih dahulu</option>
+                    @foreach($locations as $location)
+                        <option
+                            value="{{ $location->id }}"
+                            data-floor="{{ $location->floor }}"
+                            @selected((string) old('location_id', $selectedLocationId ?? '') === (string) $location->id)
+                        >{{ $location->room }}</option>
+                    @endforeach
+                </select>
+                <small id="room-help">Ruangan akan disesuaikan dengan jenis aset dan lantai.</small>
+            </div>
+        </div>
+
+        <input type="hidden" name="asset_id" id="asset_id" value="{{ old('asset_id', '') }}">
+
+        <div class="field span-2" id="asset-unit-field" hidden style="margin-top:17px">
+            <label for="asset-unit-select">Pilih unit aset *</label>
+            <select id="asset-unit-select">
+                <option value="">Pilih unit aset</option>
             </select>
-        @endif
+            <small>Terdapat lebih dari satu aset dengan jenis yang sama di ruangan ini. Pilih unit yang bermasalah.</small>
+        </div>
 
         <div class="field span-2" style="margin-top:17px">
-            <label for="description">{{ $qrAsset ? 'Deskripsi kerusakan *' : '4. Deskripsi kerusakan *' }}</label>
+            <small id="asset-match" role="status" aria-live="polite">Pilih jenis aset, lantai, dan ruangan untuk menentukan aset yang akan dilaporkan.</small>
+        </div>
+
+        {{-- Data aset dipakai untuk mencocokkan jenis aset dan lokasi tanpa menampilkan kode inventaris pada pilihan awal. --}}
+        <select id="asset-records-data" hidden aria-hidden="true" tabindex="-1">
+            @foreach($assets as $asset)
+                <option
+                    value="{{ $asset->id }}"
+                    data-category="{{ $asset->category_id }}"
+                    data-location="{{ $asset->location_id }}"
+                    data-floor="{{ $asset->location->floor }}"
+                    data-room="{{ $asset->location->room }}"
+                    data-code="{{ $asset->asset_code }}"
+                    data-name="{{ $asset->name }}"
+                ></option>
+            @endforeach
+        </select>
+
+        <div class="field span-2" style="margin-top:17px">
+            <label for="description">4. Deskripsi kerusakan *</label>
             <textarea name="description" id="description" rows="6" minlength="10" maxlength="3000" placeholder="Contoh: AC menyala tetapi tidak mengeluarkan udara dingin sejak pukul 09.00..." required>{{ old('description') }}</textarea>
             <small>Minimal 10 karakter. Sertakan gejala dan waktu ditemukan bila diketahui.</small>
         </div>
 
         <div class="form-actions">
             <a href="{{ route('reports.index') }}" class="btn btn-outline">Batal</a>
-            <button class="btn btn-primary" type="submit" id="submit-report" @disabled(!$qrAsset)>Kirim laporan →</button>
+            <button class="btn btn-primary" type="submit" id="submit-report" disabled>Kirim laporan →</button>
         </div>
     </form>
 </div>
 @endsection
 
-@if(!$qrAsset)
 @push('scripts')
 <script>
 (() => {
@@ -300,4 +282,3 @@
 })();
 </script>
 @endpush
-@endif

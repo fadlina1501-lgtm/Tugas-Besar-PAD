@@ -8,7 +8,6 @@ use App\Http\Controllers\LifeCycleCostController;
 use App\Http\Controllers\MaintenanceTicketController;
 use App\Http\Controllers\MasterDataController;
 use App\Http\Controllers\SparePartController;
-use App\Http\Controllers\AssetQrCodeController;
 use App\Http\Controllers\UserManagementController;
 use App\Http\Controllers\WorkOrderController;
 use Illuminate\Support\Facades\Auth;
@@ -32,11 +31,6 @@ Route::post('/logout', [AuthController::class, 'logout'])
 
 Route::middleware('auth')->group(function () {
     Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
-
-    // Semua role terautentikasi dapat melihat dan mencetak QR Code setiap aset.
-    Route::get('/asset-qr-codes', [AssetQrCodeController::class, 'index'])->name('asset-qr-codes.index');
-    Route::get('/asset-qr-codes/{asset}', [AssetQrCodeController::class, 'show'])->name('asset-qr-codes.show');
-    Route::get('/scan-asset/{asset}', [AssetQrCodeController::class, 'enter'])->name('asset-qr-codes.enter');
 
     // Manajemen pengguna hanya untuk Manajemen.
     Route::middleware('role:manajemen')->group(function () {
@@ -81,7 +75,6 @@ Route::middleware('auth')->group(function () {
 
     // Pengguna Fasilitas mengirim dan merevisi laporan kerusakan.
     Route::middleware('role:pengguna')->group(function () {
-        // Pengguna Fasilitas membuat dan merevisi laporan; QR aset mengisi unit aset secara otomatis.
         Route::get('/reports/create', [DamageReportController::class, 'create'])->name('reports.create');
         Route::post('/reports', [DamageReportController::class, 'store'])->name('reports.store');
         Route::put('/reports/{report}/revise', [DamageReportController::class, 'revise'])->name('reports.revise');

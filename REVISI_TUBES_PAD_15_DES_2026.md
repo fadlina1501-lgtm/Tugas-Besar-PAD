@@ -50,18 +50,16 @@ Halaman Tiket Maintenance menyediakan tiga pilihan:
 
 Filter mengacu pada status verifikasi laporan kerusakan, bukan status pelaksanaan work order. Dengan demikian, tiket yang sudah disetujui tetap berada di kelompok Sudah di-ACC meskipun work order-nya masih berjalan atau telah selesai.
 
-## 4. Implementasi QR Code per aset
+## 4. Rencana skenario QR Code (tahap berikutnya)
 
-QR Code melekat pada masing-masing unit aset, bukan pada lokasi ruangan. Alurnya:
+QR Code sebaiknya berisi URL unik untuk setiap ruangan, bukan seluruh QR mengarah ke URL login yang sama. Alur yang disarankan:
 
-1. Sarpras menambahkan aset melalui menu **Data Aset**.
-2. Setelah aset berhasil disimpan, sistem langsung membuka halaman QR Code unik untuk aset tersebut. Tidak perlu membuat QR secara manual atau menjalankan seeder khusus.
-3. Semua role yang sudah login dapat membuka menu **QR Code Aset** untuk melihat dan mencetak QR semua aset, atau membuka QR satu aset.
-4. Pengguna Fasilitas memindai QR pada unit aset. Jika belum login, sistem mengarahkan pengguna ke halaman login dan menyimpan URL pemindaian sebagai tujuan awal.
-5. Setelah login, sistem membuka formulir Laporan Kerusakan dengan aset, kategori, lantai, dan ruangan dari QR terisi otomatis. Pengguna cukup menjelaskan kerusakan dan mengirim laporan.
-6. QR yang dipindai mengidentifikasi satu aset tertentu. Pengguna tidak perlu memilih kategori, lantai, ruangan, atau unit aset lagi.
+1. Pengguna memindai QR di ruangan.
+2. Sistem menyimpan identitas ruangan sebagai konteks sementara lalu menampilkan halaman login.
+3. Setelah login dengan role Pengguna Fasilitas, sistem membuka formulir laporan dengan konteks ruangan dari QR yang sudah terpilih.
+4. Pengguna memilih aset terlebih dahulu, kemudian mengonfirmasi lantai dan ruangan, mengisi deskripsi, lalu mengirim laporan.
 
-QR Code dibuat dari URL pemindaian unik berdasarkan ID aset; gambar QR dimuat dari layanan QR Server eksternal (`api.qrserver.com`). Dengan demikian tidak diperlukan kolom atau migration baru untuk menyimpan file gambar QR. Jika domain production berubah, QR yang sudah dicetak perlu dicetak ulang karena URL tujuan ikut berubah. Menu dan endpoint QR Code Ruangan (`room-qr-codes` dan `scan-room`) dihapus agar alur use case berpusat pada aset.
+Dengan alur ini, identitas ruangan dari QR tidak hilang saat pengguna melewati login. QR Code belum dibuat pada paket revisi ini; pembuatan QR dan halaman cetaknya menjadi tahap implementasi selanjutnya setelah URL deployment/APP_URL ditetapkan.
 
 ## 5. Penerapan
 
@@ -80,11 +78,10 @@ Migration akan menambahkan 39 lokasi standar tanpa menghapus lokasi lama. Untuk 
 
 - Pemeriksaan sintaks PHP untuk controller dan migration yang diubah: berhasil.
 - Pemeriksaan sintaks JavaScript form laporan: berhasil.
-- Pemeriksaan sintaks PHP untuk controller, routes, dan feature test QR: berhasil. Pengujian feature belum dijalankan karena folder `vendor` tidak tersedia pada lingkungan pemeriksaan.
 - Kode Dashboard sudah memakai dropdown Lantai lalu Ruangan; daftar ruangan disaring secara dinamis berdasarkan lantai.
 - Form laporan menggunakan pemilihan kategori aset terlebih dahulu; unit inventaris ditentukan berdasarkan kategori + lantai + ruangan, dengan pemilihan unit tambahan jika ditemukan beberapa unit yang cocok.
 - Pemeriksaan kecocokan kategori-aset-lantai-ruangan dilakukan di sisi browser dan divalidasi ulang di backend.
-- Render/kompilasi Blade dan pengujian migrasi/database belum dapat diverifikasi pada lingkungan pemeriksaan ini: dependensi `vendor` tidak disertakan dalam paket kerja.
+- Render/kompilasi Blade dan pengujian migrasi/database belum dapat diverifikasi pada lingkungan pemeriksaan ini: ekstensi PHP `DOM` dan driver PDO database tidak tersedia.
 - Build Vite belum dapat diverifikasi karena `node_modules` dari arsip tidak menyertakan native binding Rolldown yang dibutuhkan. Instal ulang dependensi Node dari `package-lock.json` pada lingkungan pengembangan sebelum menjalankan build.
 
 ## Penyesuaian tampilan filter dashboard
@@ -112,14 +109,3 @@ Migration akan menambahkan 39 lokasi standar tanpa menghapus lokasi lama. Untuk 
 - Jika validasi form gagal, pilihan lantai dan ruangan sebelumnya dipertahankan.
 - Backend memeriksa kembali bahwa `location_id` benar-benar berada di lantai yang dikirim. Nilai lantai hanya dipakai sebagai validasi dan tidak mengubah skema database.
 - Pada desktop, kedua dropdown ditampilkan sejajar; pada layar kecil, keduanya tersusun satu kolom.
-
-## Revisi QR Code Aset – 16 Desember 2026
-
-- Menghapus menu, controller, halaman, dan endpoint QR Code Ruangan.
-- Menambahkan menu **QR Code Aset** yang dapat diakses semua role terautentikasi.
-- Setiap QR mengarah ke satu aset tertentu melalui endpoint `/scan-asset/{asset}`.
-- Setelah Sarpras menambahkan aset, sistem otomatis membuka halaman QR aset tersebut untuk dicetak.
-- Menambahkan daftar QR semua aset dan halaman cetak QR individual.
-- Saat Pengguna Fasilitas memindai QR, login tetap diwajibkan. Setelah login, formulir laporan menampilkan aset dan lokasi yang tepat secara otomatis.
-- Tidak ada perubahan struktur database; QR dihasilkan secara dinamis dari route aset.
-- QR image masih dimuat dari layanan eksternal `api.qrserver.com`, sehingga memerlukan koneksi internet ketika ditampilkan atau dicetak.
