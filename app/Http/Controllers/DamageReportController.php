@@ -44,15 +44,15 @@ class DamageReportController extends Controller
 
     public function create(Request $request)
     {
-        // Ketika pengguna datang dari QR, batasi kategori dan aset pada ruangan yang dipindai.
-        $qrLocation = $request->filled('qr_location_id')
-            ? Location::findOrFail($request->integer('qr_location_id'))
+        // A scanned asset QR preselects one exact asset and its stored location.
+        $qrAsset = $request->filled('qr_asset_id')
+            ? Asset::with(['category', 'location'])->findOrFail($request->integer('qr_asset_id'))
             : null;
 
         $categories = AssetCategory::query()
-            ->whereHas('assets', function ($query) use ($qrLocation) {
-                if ($qrLocation) {
-                    $query->where('location_id', $qrLocation->id);
+            ->whereHas('assets', function ($query) use ($qrAsset) {
+                if ($qrAsset) {
+                    $query->whereKey($qrAsset->id);
                 }
             })
             ->orderBy('name')
@@ -61,21 +61,21 @@ class DamageReportController extends Controller
         $assetsQuery = Asset::with('location')->orderBy('asset_code');
         $locationsQuery = Location::orderBy('floor')->orderBy('room');
 
-        if ($qrLocation) {
-            $assetsQuery->where('location_id', $qrLocation->id);
-            $locationsQuery->whereKey($qrLocation->id);
+        if ($qrAsset) {
+            $assetsQuery->whereKey($qrAsset->id);
+            $locationsQuery->whereKey($qrAsset->location_id);
         }
 
         $assets = $assetsQuery->get();
         $locations = $locationsQuery->get();
         $floors = $locations->pluck('floor')->unique()->values();
-        $selectedLocationId = $qrLocation?->id ?? $request->query('location_id');
-        $selectedFloor = $qrLocation?->floor
+        $selectedLocationId = $qrAsset?->location_id ?? $request->query('location_id');
+        $selectedFloor = $qrAsset?->location?->floor
             ?? $request->query('floor')
             ?? ($selectedLocationId
                 ? $locations->firstWhere('id', (int) $selectedLocationId)?->floor
                 : null);
-        $selectedCategoryId = $request->query('category_id');
+        $selectedCategoryId = $qrAsset?->category_id ?? $request->query('category_id');
 
         return view('reports.create', compact(
             'categories',
@@ -85,7 +85,7 @@ class DamageReportController extends Controller
             'selectedLocationId',
             'selectedFloor',
             'selectedCategoryId',
-            'qrLocation'
+            'qrAsset'
         ));
     }
 
@@ -94,6 +94,7 @@ class DamageReportController extends Controller
         $data = $request->validate([
             'category_id' => ['required', 'exists:asset_categories,id'],
             'asset_id' => ['required', 'exists:assets,id'],
+            'qr_asset_id' => ['nullable', 'integer', 'exists:assets,id'],
             'floor' => ['required', 'integer', 'between:1,3'],
             'location_id' => ['required', 'exists:locations,id'],
             'description' => ['required', 'string', 'min:10', 'max:3000'],
@@ -113,6 +114,15 @@ class DamageReportController extends Controller
             422,
             'Jenis aset yang dipilih tidak sesuai dengan aset pada ruangan tersebut. Periksa kembali jenis aset, lantai, dan ruangan.'
         );
+
+        // If the report originated from an asset QR, prevent changing the target asset.
+        if (! empty($data['qr_asset_id'] ?? null)) {
+            abort_unless(
+                (int) $data['qr_asset_id'] === (int) $data['asset_id'],
+                422,
+                'Aset laporan harus sesuai dengan QR Code yang dipindai.'
+            );
+        }
 
         DB::transaction(function () use ($data) {
             $reportedAt = now();

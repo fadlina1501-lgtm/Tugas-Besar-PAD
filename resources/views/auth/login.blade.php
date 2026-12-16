@@ -35,10 +35,10 @@
             <h2>Masuk ke workspace</h2>
             <p class="muted intro">Gunakan email dan password akun terdaftar untuk melanjutkan.</p>
 
-            @if(str_contains((string) session('url.intended'), '/scan-room/'))
+            @if(str_contains((string) session('url.intended'), '/scan-asset/'))
                 <div class="qr-login-hint">
-                    <strong>QR Code ruangan terdeteksi</strong>
-                    <span>Setelah berhasil login sebagai Pengguna Fasilitas, kamu akan langsung diarahkan ke formulir laporan untuk ruangan yang dipindai.</span>
+                    <strong>QR Code aset terdeteksi</strong>
+                    <span>Setelah berhasil login sebagai Pengguna Fasilitas, kamu akan langsung diarahkan ke formulir laporan untuk aset yang dipindai.</span>
                 </div>
             @endif
 

@@ -33,11 +33,12 @@ class AssetController extends Controller
     {
         $data = $this->validated($request);
 
-        Asset::create($data);
+        $asset = Asset::create($data);
 
+        // Tampilkan QR unik aset yang baru dibuat agar dapat langsung dicetak.
         return redirect()
-            ->route('assets.index')
-            ->with('success', 'Aset berhasil ditambahkan.');
+            ->route('asset-qr-codes.show', $asset)
+            ->with('success', 'Aset berhasil ditambahkan. QR Code unik aset telah dibuat otomatis.');
     }
 
     public function edit(Asset $asset)

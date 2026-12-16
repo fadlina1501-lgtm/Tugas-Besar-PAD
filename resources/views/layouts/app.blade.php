@@ -6,7 +6,7 @@
 
     <title>@yield('title', 'Dashboard') · Campus Facility Maintenance</title>
 
-    <link rel="stylesheet" href="{{ asset('css/cfm.css') }}">
+    <link rel="stylesheet" href="{{ asset('css/cfm.css') }}?v={{ filemtime(public_path('css/cfm.css')) }}">
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 </head>
 <body>
@@ -67,16 +67,14 @@
                     </a>
                 @endif
 
-                {{-- QR Code Ruangan untuk dicetak dan ditempel pada setiap ruang. --}}
-                @if(in_array(auth()->user()->role, ['sarpras', 'manajemen']))
-                    <a
-                        class="nav-link {{ request()->routeIs('room-qr-codes.*') ? 'active' : '' }}"
-                        href="{{ route('room-qr-codes.index') }}"
-                    >
-                        <span>▦</span>
-                        QR Code Ruangan
-                    </a>
-                @endif
+                {{-- QR Code melekat pada setiap aset dan dapat dicetak oleh semua role. --}}
+                <a
+                    class="nav-link {{ request()->routeIs('asset-qr-codes.*') ? 'active' : '' }}"
+                    href="{{ route('asset-qr-codes.index') }}"
+                >
+                    <span>▦</span>
+                    QR Code Aset
+                </a>
 
                 {{-- Laporan Kerusakan --}}
                 @if(in_array(auth()->user()->role, ['pengguna', 'sarpras', 'manajemen']))
@@ -216,6 +214,13 @@
                     <div class="alert alert-error">
                         <span>!</span>
                         {{ session('error') }}
+                    </div>
+                @endif
+
+                @if(session('info'))
+                    <div class="alert alert-info">
+                        <span>i</span>
+                        {{ session('info') }}
                     </div>
                 @endif
 

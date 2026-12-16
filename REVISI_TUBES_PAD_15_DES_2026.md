@@ -50,19 +50,18 @@ Halaman Tiket Maintenance menyediakan tiga pilihan:
 
 Filter mengacu pada status verifikasi laporan kerusakan, bukan status pelaksanaan work order. Dengan demikian, tiket yang sudah disetujui tetap berada di kelompok Sudah di-ACC meskipun work order-nya masih berjalan atau telah selesai.
 
-## 4. Implementasi skenario QR Code ruangan
+## 4. Implementasi QR Code per aset
 
-QR Code kini dibuat sebagai tautan unik untuk setiap ruangan. Alurnya:
+QR Code melekat pada masing-masing unit aset, bukan pada lokasi ruangan. Alurnya:
 
-1. Sarpras atau Manajemen membuka menu **QR Code Ruangan** dan mencetak QR untuk setiap ruang.
-2. Pengguna memindai QR. Jika belum login, sistem mengarahkan pengguna ke halaman login serta menyimpan URL QR sebagai tujuan awal.
-3. Setelah login sebagai Pengguna Fasilitas, sistem mengembalikan pengguna ke URL QR yang dipindai.
-4. Formulir Laporan Kerusakan terbuka dengan lantai dan ruangan terkunci otomatis berdasarkan QR.
-5. Pengguna memilih kategori aset yang tersedia di ruangan tersebut, memilih unit jika ada lebih dari satu, menulis deskripsi, lalu mengirim laporan.
+1. Sarpras menambahkan aset melalui menu **Data Aset**.
+2. Setelah aset berhasil disimpan, sistem langsung membuka halaman QR Code unik untuk aset tersebut. Tidak perlu membuat QR secara manual atau menjalankan seeder khusus.
+3. Semua role yang sudah login dapat membuka menu **QR Code Aset** untuk melihat dan mencetak QR semua aset, atau membuka QR satu aset.
+4. Pengguna Fasilitas memindai QR pada unit aset. Jika belum login, sistem mengarahkan pengguna ke halaman login dan menyimpan URL pemindaian sebagai tujuan awal.
+5. Setelah login, sistem membuka formulir Laporan Kerusakan dengan aset, kategori, lantai, dan ruangan dari QR terisi otomatis. Pengguna cukup menjelaskan kerusakan dan mengirim laporan.
+6. QR yang dipindai mengidentifikasi satu aset tertentu. Pengguna tidak perlu memilih kategori, lantai, ruangan, atau unit aset lagi.
 
-Halaman QR menampilkan 39 ruangan standar (13 per lantai), menyediakan filter lantai, cetak semua QR, serta cetak lantai yang dipilih. Gambar QR diambil sebagai SVG dari layanan QR Server eksternal (`api.qrserver.com`) dan memuat URL aplikasi serta kode ruangan saja. Browser memerlukan internet ketika gambar QR dimuat. Pastikan domain production sudah final sebelum mencetak; jika domain aplikasi berubah, QR harus dicetak ulang.
-
-Jika suatu ruangan belum memiliki aset terdaftar, halaman laporan akan memberi tahu pengguna untuk menghubungi Sarpras. Tidak ada perubahan struktur database dan tidak diperlukan migration baru.
+QR Code dibuat dari URL pemindaian unik berdasarkan ID aset; gambar QR dimuat dari layanan QR Server eksternal (`api.qrserver.com`). Dengan demikian tidak diperlukan kolom atau migration baru untuk menyimpan file gambar QR. Jika domain production berubah, QR yang sudah dicetak perlu dicetak ulang karena URL tujuan ikut berubah. Menu dan endpoint QR Code Ruangan (`room-qr-codes` dan `scan-room`) dihapus agar alur use case berpusat pada aset.
 
 ## 5. Penerapan
 
@@ -114,20 +113,13 @@ Migration akan menambahkan 39 lokasi standar tanpa menghapus lokasi lama. Untuk 
 - Backend memeriksa kembali bahwa `location_id` benar-benar berada di lantai yang dikirim. Nilai lantai hanya dipakai sebagai validasi dan tidak mengubah skema database.
 - Pada desktop, kedua dropdown ditampilkan sejajar; pada layar kecil, keduanya tersusun satu kolom.
 
-## Revisi QR Code Ruangan
+## Revisi QR Code Aset – 16 Desember 2026
 
-- Menambahkan menu **QR Code Ruangan** untuk role Sarpras dan Manajemen.
-- Halaman QR Code menampilkan 39 ruangan (13 ruangan pada masing-masing lantai), dapat difilter per lantai, dan menyediakan cetak semua atau cetak lantai terpilih.
-- QR Code mengarah ke endpoint `/scan-room/{location}`. Endpoint hanya dapat diteruskan oleh role Pengguna Fasilitas.
-- Pengguna yang belum login diarahkan ke halaman login. Setelah autentikasi, mekanisme `redirect()->intended()` mengembalikan pengguna ke tautan QR yang dipindai.
-- Setelah autentikasi, sistem membuka formulir Laporan Kerusakan dengan lokasi lantai dan ruangan terkunci otomatis sesuai QR. Pengguna memilih kategori aset yang memang terdaftar di ruangan tersebut, lalu mengisi deskripsi.
-- Kode QR memuat URL publik ruangan saja; tidak menyimpan identitas pengguna atau data aset. Gambar QR ditampilkan melalui layanan QR image pihak ketiga (`api.qrserver.com`), sehingga browser perlu akses internet ketika halaman cetak dimuat.
-- Jika ruangan belum memiliki aset yang terdaftar, formulir menampilkan instruksi untuk menghubungi Sarpras.
-- Tidak ada perubahan struktur database sehingga tidak memerlukan migration baru.
-
-### Penerapan
-
-1. Commit dan push source code terbaru ke branch yang terhubung dengan Laravel Cloud.
-2. Deploy ulang aplikasi. Build Commands dan Deploy Commands yang sudah berjalan sebelumnya tetap digunakan.
-3. Login sebagai Sarpras atau Manajemen, lalu buka menu **QR Code Ruangan**.
-4. Cetak seluruh QR atau pilih lantai tertentu. Uji pemindaian dengan akun Pengguna Fasilitas.
+- Menghapus menu, controller, halaman, dan endpoint QR Code Ruangan.
+- Menambahkan menu **QR Code Aset** yang dapat diakses semua role terautentikasi.
+- Setiap QR mengarah ke satu aset tertentu melalui endpoint `/scan-asset/{asset}`.
+- Setelah Sarpras menambahkan aset, sistem otomatis membuka halaman QR aset tersebut untuk dicetak.
+- Menambahkan daftar QR semua aset dan halaman cetak QR individual.
+- Saat Pengguna Fasilitas memindai QR, login tetap diwajibkan. Setelah login, formulir laporan menampilkan aset dan lokasi yang tepat secara otomatis.
+- Tidak ada perubahan struktur database; QR dihasilkan secara dinamis dari route aset.
+- QR image masih dimuat dari layanan eksternal `api.qrserver.com`, sehingga memerlukan koneksi internet ketika ditampilkan atau dicetak.

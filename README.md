@@ -57,9 +57,6 @@ If you discover a security vulnerability within Laravel, please send an e-mail t
 
 The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
 
-### QR Code Ruangan
+### QR Code Aset
 
-Pengguna Sarpras dan Manajemen dapat membuka menu **QR Code Ruangan** untuk menampilkan serta mencetak QR Code setiap lokasi. Pengguna Fasilitas yang memindai QR akan diminta login terlebih dahulu jika belum terautentikasi; setelah login, sistem membuka formulir laporan dengan lokasi ruangan otomatis terpilih. Halaman cetak memuat gambar QR dari layanan QR image eksternal, sehingga memerlukan koneksi internet saat dibuka.
-
-
-Sebelum mencetak QR Code, pastikan domain production sudah aktif dan tidak akan berubah. Gambar QR dihasilkan melalui layanan QR Server eksternal menggunakan format SVG; browser perlu koneksi internet saat halaman QR dibuka dan dicetak.
+Setiap aset memiliki QR Code unik yang dibuat otomatis dari URL pemindaian berdasarkan identitas aset. QR dapat dilihat dan dicetak oleh seluruh role melalui menu **QR Code Aset**, atau satu per satu melalui daftar QR. Setelah Sarpras menyimpan aset baru, sistem langsung membuka QR aset tersebut agar dapat dicetak. Pengguna Fasilitas yang memindai QR akan diminta login terlebih dahulu jika belum terautentikasi; setelah login, formulir laporan kerusakan terbuka dengan aset, kategori, lantai, dan ruangan terisi otomatis. Sarpras/Manajemen tetap mengelola data aset melalui menu **Data Aset**. Gambar QR diambil dari layanan QR image eksternal sehingga browser memerlukan koneksi internet ketika QR dimuat atau dicetak.
