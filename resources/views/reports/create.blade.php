@@ -10,6 +10,17 @@
     </div>
 </div>
 
+@if($qrLocation)
+    <div class="qr-report-notice">
+        <span class="qr-report-notice-icon">QR</span>
+        <div>
+            <strong>Lokasi berhasil dideteksi dari QR Code</strong>
+            <p>Gedung B Cacuk · Lantai {{ $qrLocation->floor }} · {{ $qrLocation->room }}</p>
+            <small>Lokasi sudah terisi otomatis. Pilih jenis aset yang mengalami kerusakan untuk melanjutkan.</small>
+        </div>
+    </div>
+@endif
+
 <div class="panel form-panel">
     <form method="POST" action="{{ route('reports.store') }}" id="damage-report-form">
         @csrf
@@ -25,22 +36,30 @@
                     @endforeach
                 </select>
                 <small>Pilih kategori seperti AC, LCD Projector, atau Lighting.</small>
+                @if($qrLocation && $categories->isEmpty())
+                    <small class="qr-no-asset-warning">Belum ada aset terdaftar di ruangan ini. Hubungi Sarpras untuk menambahkan aset sebelum membuat laporan.</small>
+                @endif
             </div>
 
             <div class="field">
                 <label for="floor_filter">2. Lantai *</label>
-                <select name="floor" id="floor_filter" required disabled>
+                <select @if(!$qrLocation) name="floor" @endif id="floor_filter" required disabled>
                     <option value="">Pilih jenis aset terlebih dahulu</option>
                     @foreach($floors as $floor)
                         <option value="{{ $floor }}" @selected((string) old('floor', $selectedFloor ?? '') === (string) $floor)>Lantai {{ $floor }}</option>
                     @endforeach
                 </select>
-                <small>Pilih lantai tempat aset berada.</small>
+                @if($qrLocation)
+                    <input type="hidden" name="floor" value="{{ $qrLocation->floor }}">
+                    <small>Lantai terisi otomatis dari QR Code.</small>
+                @else
+                    <small>Pilih lantai tempat aset berada.</small>
+                @endif
             </div>
 
             <div class="field">
                 <label for="location_id">3. Ruangan *</label>
-                <select name="location_id" id="location_id" required disabled>
+                <select @if(!$qrLocation) name="location_id" @endif id="location_id" required disabled>
                     <option value="">Pilih lantai terlebih dahulu</option>
                     @foreach($locations as $location)
                         <option
@@ -50,7 +69,12 @@
                         >{{ $location->room }}</option>
                     @endforeach
                 </select>
-                <small id="room-help">Ruangan akan disesuaikan dengan jenis aset dan lantai.</small>
+                @if($qrLocation)
+                    <input type="hidden" name="location_id" value="{{ $qrLocation->id }}">
+                    <small id="room-help">Ruangan terisi otomatis dari QR Code.</small>
+                @else
+                    <small id="room-help">Ruangan akan disesuaikan dengan jenis aset dan lantai.</small>
+                @endif
             </div>
         </div>
 
@@ -128,6 +152,9 @@
     const initialFloor = @json((string) old('floor', $selectedFloor ?? ''));
     const initialRoomId = @json((string) old('location_id', $selectedLocationId ?? ''));
     const initialAssetId = @json((string) old('asset_id', ''));
+    const qrLocationId = @json($qrLocation ? (string) $qrLocation->id : '');
+    const qrFloor = @json($qrLocation ? (string) $qrLocation->floor : '');
+    const isQrEntry = qrLocationId !== '';
 
     function resetAssetChoice() {
         assetIdInput.value = '';
@@ -201,6 +228,23 @@
     function updateRooms(preferredRoomId = '', preferredAssetId = '') {
         const categoryId = categorySelect.value;
         const floor = floorSelect.value;
+
+        // Pada alur QR, lantai dan ruangan tetap terkunci sesuai lokasi hasil pemindaian.
+        if (isQrEntry && !categoryId) {
+            roomOptions.forEach((option) => {
+                const isScannedRoom = option.value === qrLocationId;
+                option.hidden = !isScannedRoom;
+                option.disabled = !isScannedRoom;
+            });
+            floorSelect.value = qrFloor;
+            roomSelect.value = qrLocationId;
+            floorSelect.disabled = true;
+            roomSelect.disabled = true;
+            roomHelp.textContent = `Lokasi QR terdeteksi: lantai ${qrFloor}, ${roomOptions.find((option) => option.value === qrLocationId)?.textContent || 'ruangan'}.`;
+            updateAssetChoice(preferredAssetId);
+            return;
+        }
+
         const availableLocationIds = new Set(
             assetRecords
                 .filter((asset) => asset.categoryId === categoryId && asset.floor === floor)
@@ -245,9 +289,22 @@
                     : `Belum ada aset dari jenis ini yang terdaftar di lantai ${floor}.`;
 
         updateAssetChoice(preferredAssetId);
+        if (isQrEntry) {
+            floorSelect.value = qrFloor;
+            roomSelect.value = qrLocationId;
+            floorSelect.disabled = true;
+            roomSelect.disabled = true;
+        }
     }
 
     categorySelect.addEventListener('change', () => {
+        if (isQrEntry) {
+            floorSelect.value = qrFloor;
+            roomSelect.value = qrLocationId;
+            updateRooms(qrLocationId);
+            return;
+        }
+
         floorSelect.value = '';
         floorSelect.disabled = !categorySelect.value;
         roomSelect.value = '';
@@ -262,7 +319,14 @@
     roomSelect.addEventListener('change', () => updateAssetChoice());
     assetUnitSelect.addEventListener('change', syncUnitSelection);
 
-    if (initialCategoryId) {
+    if (isQrEntry) {
+        floorSelect.value = qrFloor;
+        roomSelect.value = qrLocationId;
+        floorSelect.disabled = true;
+        roomSelect.disabled = true;
+        if (initialCategoryId) categorySelect.value = initialCategoryId;
+        updateRooms(qrLocationId, initialAssetId);
+    } else if (initialCategoryId) {
         categorySelect.value = initialCategoryId;
         floorSelect.disabled = false;
         floorSelect.value = initialFloor;

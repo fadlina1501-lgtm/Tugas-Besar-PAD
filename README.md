@@ -56,3 +56,10 @@ If you discover a security vulnerability within Laravel, please send an e-mail t
 ## License
 
 The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+
+### QR Code Ruangan
+
+Pengguna Sarpras dan Manajemen dapat membuka menu **QR Code Ruangan** untuk menampilkan serta mencetak QR Code setiap lokasi. Pengguna Fasilitas yang memindai QR akan diminta login terlebih dahulu jika belum terautentikasi; setelah login, sistem membuka formulir laporan dengan lokasi ruangan otomatis terpilih. Halaman cetak memuat gambar QR dari layanan QR image eksternal, sehingga memerlukan koneksi internet saat dibuka.
+
+
+Sebelum mencetak QR Code, pastikan domain production sudah aktif dan tidak akan berubah. Gambar QR dihasilkan melalui layanan QR Server eksternal menggunakan format SVG; browser perlu koneksi internet saat halaman QR dibuka dan dicetak.

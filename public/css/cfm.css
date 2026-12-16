@@ -176,3 +176,53 @@
         grid-template-columns: 1fr;
     }
 }
+
+/* QR Code ruangan: daftar kartu yang siap dicetak dan ditempel. */
+.qr-page-intro{align-items:center;gap:18px}
+.qr-page-actions{display:flex;gap:8px;flex-wrap:wrap}
+.qr-toolbar{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;padding:15px 18px;margin-bottom:16px}
+.qr-floor-filter{width:min(280px,100%)}
+.qr-summary{font-size:11px;color:#8995a5;padding-bottom:10px}
+.qr-summary strong{color:#30445e;font-size:13px}
+.qr-code-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:15px}
+.qr-code-card{padding:17px;display:flex;flex-direction:column;align-items:center;text-align:center;break-inside:avoid}
+.qr-code-card[hidden]{display:none!important}
+.qr-code-card-heading{width:100%;display:flex;align-items:flex-start;justify-content:space-between;text-align:left;gap:10px}
+.qr-building-label{font-size:8px;font-weight:800;letter-spacing:1px;color:#8b98a8}
+.qr-code-card-heading h3{font-size:17px;letter-spacing:-.3px;margin:4px 0 2px;color:#21364f}
+.qr-code-card-heading p{font-size:10px;color:#7f8da0;margin:0}
+.qr-number{display:grid;place-items:center;min-width:28px;height:28px;border-radius:8px;background:#eef4ff;color:#3c72ca;font-size:10px;font-weight:800}
+.qr-image-wrap{width:100%;display:grid;place-items:center;margin:11px 0 7px;min-height:190px}
+.qr-image-wrap img{display:block;width:185px;height:185px;max-width:100%;object-fit:contain;background:#fff}
+.qr-instruction{font-size:10px;font-weight:700;color:#41556e;margin:2px 0 10px}
+.qr-room-meta{width:100%;display:flex;justify-content:space-between;gap:8px;border-top:1px solid #edf1f5;padding-top:9px;color:#8a97a7;font-size:9px}
+.qr-print-note{display:flex;gap:8px;align-items:flex-start;margin-top:16px;padding:13px 15px;border:1px solid #e5ebf2;background:#f8fafc;border-radius:9px;color:#6d7c90;font-size:10px;line-height:1.6}
+.qr-print-note strong{color:#42566f;white-space:nowrap}
+.qr-report-notice{display:flex;align-items:flex-start;gap:13px;padding:14px 17px;margin-bottom:16px;border:1px solid #cfe0fa;border-radius:10px;background:#f3f7ff;color:#335987}
+.qr-report-notice-icon{display:grid;place-items:center;flex:0 0 38px;height:38px;border-radius:10px;background:#dfeaff;color:#336dc5;font-size:11px;font-weight:900}
+.qr-report-notice strong{display:block;font-size:12px;margin:1px 0 3px}
+.qr-report-notice p{font-size:11px;font-weight:700;margin:0 0 3px}
+.qr-report-notice small{display:block;font-size:10px;color:#7185a1;line-height:1.5}
+@media(max-width:1050px){.qr-code-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:650px){.qr-page-intro,.qr-toolbar{align-items:stretch;flex-direction:column}.qr-page-actions{width:100%}.qr-page-actions .btn{flex:1;justify-content:center}.qr-floor-filter{width:100%}.qr-summary{padding:0}.qr-code-grid{grid-template-columns:1fr}.qr-print-note{flex-direction:column;gap:3px}}
+@media print{
+    @page{size:A4;margin:10mm}
+    body{background:#fff!important}
+    .sidebar,.topbar,.footer,.qr-page-intro,.qr-toolbar,.qr-print-note{display:none!important}
+    .main-area{margin:0!important}
+    .page-content{padding:0!important}
+    .qr-code-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:7mm}
+    .qr-code-card{padding:4mm;border:1px solid #d8dee7!important;border-radius:3mm!important;box-shadow:none!important;min-height:58mm}
+    .qr-code-card[hidden]{display:none!important}
+    .qr-code-card-heading h3{font-size:11pt}
+    .qr-building-label{font-size:6pt}
+    .qr-code-card-heading p,.qr-instruction{font-size:7pt}
+    .qr-number{min-width:6mm;height:6mm;font-size:7pt}
+    .qr-image-wrap{min-height:0;margin:2mm 0}
+    .qr-image-wrap img{width:34mm;height:34mm}
+    .qr-room-meta{font-size:6pt;padding-top:2mm}
+}
+.qr-login-hint{display:grid;gap:4px;margin:0 0 18px;padding:12px 14px;border:1px solid #cfe0fa;border-radius:9px;background:#f3f7ff;color:#335987}
+.qr-login-hint strong{font-size:11px}
+.qr-login-hint span{font-size:10px;line-height:1.55;color:#7185a1}
+.qr-no-asset-warning{color:#b54745!important;font-weight:700;line-height:1.5}

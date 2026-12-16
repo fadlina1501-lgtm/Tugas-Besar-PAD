@@ -67,6 +67,17 @@
                     </a>
                 @endif
 
+                {{-- QR Code Ruangan untuk dicetak dan ditempel pada setiap ruang. --}}
+                @if(in_array(auth()->user()->role, ['sarpras', 'manajemen']))
+                    <a
+                        class="nav-link {{ request()->routeIs('room-qr-codes.*') ? 'active' : '' }}"
+                        href="{{ route('room-qr-codes.index') }}"
+                    >
+                        <span>▦</span>
+                        QR Code Ruangan
+                    </a>
+                @endif
+
                 {{-- Laporan Kerusakan --}}
                 @if(in_array(auth()->user()->role, ['pengguna', 'sarpras', 'manajemen']))
                     <a

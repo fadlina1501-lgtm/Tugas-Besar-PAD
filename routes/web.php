@@ -8,6 +8,7 @@ use App\Http\Controllers\LifeCycleCostController;
 use App\Http\Controllers\MaintenanceTicketController;
 use App\Http\Controllers\MasterDataController;
 use App\Http\Controllers\SparePartController;
+use App\Http\Controllers\RoomQrCodeController;
 use App\Http\Controllers\UserManagementController;
 use App\Http\Controllers\WorkOrderController;
 use Illuminate\Support\Facades\Auth;
@@ -31,6 +32,11 @@ Route::post('/logout', [AuthController::class, 'logout'])
 
 Route::middleware('auth')->group(function () {
     Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
+
+    // QR Code ruangan dikelola Sarpras dan Manajemen untuk dicetak dan ditempel di lokasi.
+    Route::get('/room-qr-codes', [RoomQrCodeController::class, 'index'])
+        ->middleware('role:sarpras,manajemen')
+        ->name('room-qr-codes.index');
 
     // Manajemen pengguna hanya untuk Manajemen.
     Route::middleware('role:manajemen')->group(function () {
@@ -75,6 +81,8 @@ Route::middleware('auth')->group(function () {
 
     // Pengguna Fasilitas mengirim dan merevisi laporan kerusakan.
     Route::middleware('role:pengguna')->group(function () {
+        // QR scan requires login; after login the intended URL returns here and opens the room-specific report form.
+        Route::get('/scan-room/{location}', [RoomQrCodeController::class, 'enter'])->name('room-qr-codes.enter');
         Route::get('/reports/create', [DamageReportController::class, 'create'])->name('reports.create');
         Route::post('/reports', [DamageReportController::class, 'store'])->name('reports.store');
         Route::put('/reports/{report}/revise', [DamageReportController::class, 'revise'])->name('reports.revise');

@@ -44,13 +44,35 @@ class DamageReportController extends Controller
 
     public function create(Request $request)
     {
-        $categories = AssetCategory::whereHas('assets')->orderBy('name')->get();
-        $assets = Asset::with('location')->orderBy('asset_code')->get();
-        $locations = Location::orderBy('floor')->orderBy('room')->get();
+        // Ketika pengguna datang dari QR, batasi kategori dan aset pada ruangan yang dipindai.
+        $qrLocation = $request->filled('qr_location_id')
+            ? Location::findOrFail($request->integer('qr_location_id'))
+            : null;
+
+        $categories = AssetCategory::query()
+            ->whereHas('assets', function ($query) use ($qrLocation) {
+                if ($qrLocation) {
+                    $query->where('location_id', $qrLocation->id);
+                }
+            })
+            ->orderBy('name')
+            ->get();
+
+        $assetsQuery = Asset::with('location')->orderBy('asset_code');
+        $locationsQuery = Location::orderBy('floor')->orderBy('room');
+
+        if ($qrLocation) {
+            $assetsQuery->where('location_id', $qrLocation->id);
+            $locationsQuery->whereKey($qrLocation->id);
+        }
+
+        $assets = $assetsQuery->get();
+        $locations = $locationsQuery->get();
         $floors = $locations->pluck('floor')->unique()->values();
-        $selectedLocationId = $request->query('location_id');
-        $selectedFloor = $request->query('floor')
-            ?: ($selectedLocationId
+        $selectedLocationId = $qrLocation?->id ?? $request->query('location_id');
+        $selectedFloor = $qrLocation?->floor
+            ?? $request->query('floor')
+            ?? ($selectedLocationId
                 ? $locations->firstWhere('id', (int) $selectedLocationId)?->floor
                 : null);
         $selectedCategoryId = $request->query('category_id');
@@ -62,7 +84,8 @@ class DamageReportController extends Controller
             'floors',
             'selectedLocationId',
             'selectedFloor',
-            'selectedCategoryId'
+            'selectedCategoryId',
+            'qrLocation'
         ));
     }
 
